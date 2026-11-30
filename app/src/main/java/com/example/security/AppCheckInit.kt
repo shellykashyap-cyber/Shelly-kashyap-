@@ -16,6 +16,11 @@ private const val DEBUG_STORE_PREFIX = "com.google.firebase.appcheck.debug.store
 private const val DEBUG_SECRET_KEY = "com.google.firebase.appcheck.debug.DEBUG_SECRET"
 private const val RECAPTCHA_SITE_KEY_RES = "recaptcha_site_key"
 
+object AppCheckStatus {
+    @Volatile
+    var summary: String = "uninitialized"
+}
+
 fun configureAppCheck(context: Context, intent: Intent?) {
     try {
         if (FirebaseApp.getApps(context).isEmpty()) {
@@ -43,6 +48,11 @@ fun configureAppCheck(context: Context, intent: Intent?) {
             FirebaseAppCheck.getInstance().installAppCheckProviderFactory(
                 DebugAppCheckProviderFactory.getInstance()
             )
+            AppCheckStatus.summary = if (debugToken.isNullOrEmpty()) {
+                "Debug (no token extra)"
+            } else {
+                "Debug (token configured)"
+            }
             Log.d(TAG, "DebugAppCheckProviderFactory installed.")
         } else {
             val resId = context.resources.getIdentifier(
@@ -56,15 +66,19 @@ fun configureAppCheck(context: Context, intent: Intent?) {
                     FirebaseAppCheck.getInstance().installAppCheckProviderFactory(
                         RecaptchaAppCheckProviderFactory.getInstance(siteKey)
                     )
+                    AppCheckStatus.summary = "Release (reCAPTCHA active)"
                     Log.d(TAG, "RecaptchaAppCheckProviderFactory installed.")
                 } else {
+                    AppCheckStatus.summary = "Release (reCAPTCHA site key blank)"
                     Log.e(TAG, "recaptcha_site_key resource string is blank.")
                 }
             } else {
+                AppCheckStatus.summary = "Release (recaptcha_site_key missing)"
                 Log.e(TAG, "recaptcha_site_key string resource not found in package.")
             }
         }
     } catch (e: Exception) {
+        AppCheckStatus.summary = "Error: ${e.javaClass.simpleName}"
         Log.e(TAG, "Failed to initialize Firebase App Check", e)
     }
 }

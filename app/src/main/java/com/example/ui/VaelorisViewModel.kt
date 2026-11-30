@@ -14,6 +14,7 @@ import com.example.data.local.VaelorisDatabase
 import com.example.model.ExtractionViewMode
 import com.example.model.OutputState
 import com.example.model.ServiceMode
+import com.example.security.AppCheckStatus
 import com.example.util.FileUtils
 import com.example.util.ImageUtils
 import com.example.util.ReportExportHelper
@@ -271,12 +272,14 @@ class VaelorisViewModel(application: Application) : AndroidViewModel(application
                 throw e
             } catch (e: Exception) {
                 Log.e(TAG, "Vaeloris AI execution failed", e)
+                val rawMessage = e.localizedMessage ?: "Vaeloris AI request failed."
+                val finalMessage = if (rawMessage.contains("App Check", ignoreCase = true)) {
+                    "$rawMessage (${AppCheckStatus.summary})"
+                } else {
+                    rawMessage
+                }
                 _uiState.update {
-                    it.copy(
-                        outputState = OutputState.Error(
-                            e.localizedMessage ?: "Vaeloris AI request failed."
-                        )
-                    )
+                    it.copy(outputState = OutputState.Error(finalMessage))
                 }
             }
         }
