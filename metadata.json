@@ -1,0 +1,6 @@
+{
+  "name": "Vaeloris",
+  "description": "AI-Powered Data Extraction, Summarization, Analysis & Modeling",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

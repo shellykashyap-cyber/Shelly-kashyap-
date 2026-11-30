@@ -1,0 +1,39 @@
+<resources>
+    <string name="app_name">Vaeloris</string>
+    <string name="brand_name">VAELORIS</string>
+    <string name="brand_tagline">AI-Powered Data Extraction, Summarization, Analysis &amp; Modeling</string>
+    <string name="header_subtitle">Data Intelligence &amp; Executive Consulting</string>
+    <string name="splash_subtitle">DATA INTELLIGENCE &amp; EXECUTIVE CONSULTING</string>
+    <string name="splash_credit">Built by Shelly</string>
+    <string name="hero_subtitle">Transform raw text, financial ledgers, and receipt images into structured intelligence reports.</string>
+    <string name="nav_workspace">Workspace</string>
+    <string name="nav_history">History</string>
+    <string name="nav_pricing">Pricing</string>
+    <string name="tab_extraction">Data Extraction</string>
+    <string name="tab_summarization">Data Summarization</string>
+    <string name="tab_analysis">Data Analysis</string>
+    <string name="tab_modeling">Data Modeling</string>
+    <string name="btn_load_demo">Load Demo Data</string>
+    <string name="btn_upload_file">Upload File (.csv / .txt)</string>
+    <string name="btn_attach_receipt">Attach Receipt</string>
+    <string name="btn_run_ai">Run Vaeloris AI</string>
+    <string name="btn_running_ai">Processing with Gemini…</string>
+    <string name="btn_copy_report">Copy Report</string>
+    <string name="btn_download_pdf">Download / Print PDF</string>
+    <string name="btn_clear">Clear</string>
+    <string name="btn_retry">Retry</string>
+    <string name="label_workspace_input">Raw Input Workspace</string>
+    <string name="label_output_panel">Vaeloris Intelligence Report</string>
+    <string name="label_cards_view">Structured Cards</string>
+    <string name="label_json_view">Raw JSON</string>
+    <string name="empty_output_title">Ready for Analysis</string>
+    <string name="empty_output_subtitle">Paste business numbers, receipts, or reports—or tap Load Demo Data—then run Vaeloris AI.</string>
+    <string name="empty_history_title">No Saved Reports Yet</string>
+    <string name="empty_history_subtitle">Completed extraction, summary, analysis, and modeling reports are saved locally here.</string>
+    <string name="btn_open_website">Open Vaeloris Website</string>
+    <string name="msg_copied_clipboard">Report copied to clipboard</string>
+    <string name="msg_demo_loaded">Sample data loaded for %1$s</string>
+    <string name="msg_input_required">Enter text or attach a receipt photo first.</string>
+    <string name="msg_browser_unavailable">No web browser found to open the Vaeloris website.</string>
+    <string name="recaptcha_site_key_placeholder" translatable="false" />
+</resources>
