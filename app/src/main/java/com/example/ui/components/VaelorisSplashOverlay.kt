@@ -60,27 +60,38 @@ fun VaelorisSplashOverlay(
         launch {
             logoAlpha.animateTo(
                 targetValue = 1f,
-                animationSpec = tween(durationMillis = 550, easing = FastOutSlowInEasing)
+                animationSpec = tween(durationMillis = 320, easing = FastOutSlowInEasing)
             )
         }
         launch {
             logoScale.animateTo(
                 targetValue = 1f,
-                animationSpec = tween(durationMillis = 600, easing = FastOutSlowInEasing)
+                animationSpec = tween(durationMillis = 340, easing = FastOutSlowInEasing)
             )
         }
-        delay(220)
+        delay(100)
         textAlpha.animateTo(
             targetValue = 1f,
-            animationSpec = tween(durationMillis = 550, easing = FastOutSlowInEasing)
+            animationSpec = tween(durationMillis = 320, easing = FastOutSlowInEasing)
         )
-        delay(1750)
+        delay(750)
+        launch {
+            logoAlpha.animateTo(
+                targetValue = 0f,
+                animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing)
+            )
+        }
+        textAlpha.animateTo(
+            targetValue = 0f,
+            animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing)
+        )
         onFinished()
     }
 
     Box(
         modifier = modifier
             .fillMaxSize()
+            .background(colors.background)
             .background(
                 Brush.radialGradient(
                     colors = listOf(
