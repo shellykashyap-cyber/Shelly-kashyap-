@@ -16,6 +16,7 @@ import com.example.model.OutputState
 import com.example.model.ServiceMode
 import com.example.security.AppCheckStatus
 import com.example.security.diagnoseAppCheckFailure
+import com.example.security.verifyAppCheckTokenForInference
 import com.example.util.FileUtils
 import com.example.util.ImageUtils
 import com.example.util.ReportExportHelper
@@ -69,6 +70,14 @@ class VaelorisViewModel(application: Application) : AndroidViewModel(application
         )
 
     private var activeInferenceJob: Job? = null
+
+    init {
+        viewModelScope.launch {
+            withTimeoutOrNull(15_000L) {
+                verifyAppCheckTokenForInference()
+            }
+        }
+    }
 
     fun selectMode(mode: ServiceMode) {
         _uiState.update { state ->
@@ -197,6 +206,31 @@ class VaelorisViewModel(application: Application) : AndroidViewModel(application
         activeInferenceJob = viewModelScope.launch {
             _uiState.update { it.copy(outputState = OutputState.Loading) }
             try {
+                val appCheckResult = withTimeoutOrNull(25_000L) {
+                    verifyAppCheckTokenForInference()
+                }
+                if (appCheckResult == null) {
+                    _uiState.update {
+                        it.copy(
+                            outputState = OutputState.Error(
+                                "App Check verification timed out after 25s (${AppCheckStatus.summary}). Please check internet connection and retry."
+                            )
+                        )
+                    }
+                    return@launch
+                }
+                val appCheckError = appCheckResult.exceptionOrNull()
+                if (appCheckError != null) {
+                    _uiState.update {
+                        it.copy(
+                            outputState = OutputState.Error(
+                                appCheckError.localizedMessage ?: "App Check verification failed."
+                            )
+                        )
+                    }
+                    return@launch
+                }
+
                 if (mode == ServiceMode.EXTRACTION) {
                     val (report, rawJson) = withTimeout(AI_TIMEOUT_MS) {
                         aiRepository.runExtraction(trimmedInput, bitmap)
@@ -266,7 +300,7 @@ class VaelorisViewModel(application: Application) : AndroidViewModel(application
                 _uiState.update {
                     it.copy(
                         outputState = OutputState.Error(
-                            "Request timed out after 60 seconds. Please check connectivity and retry."
+                            "Gemini AI timed out after 60 seconds (App Check passed). Please check internet speed and retry."
                         )
                     )
                 }

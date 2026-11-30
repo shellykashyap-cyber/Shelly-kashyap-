@@ -87,6 +87,61 @@ fun configureAppCheck(context: Context, intent: Intent?) {
     }
 }
 
+suspend fun verifyAppCheckTokenForInference(): Result<Unit> = suspendCancellableCoroutine { cont ->
+    try {
+        FirebaseAppCheck.getInstance().getAppCheckToken(false)
+            .addOnSuccessListener { result ->
+                val raw = result.token
+                val parts = raw.split(".")
+                if (parts.size < 3) {
+                    val decoded = try {
+                        String(
+                            Base64.decode(raw, Base64.URL_SAFE or Base64.NO_WRAP),
+                            Charsets.UTF_8
+                        )
+                    } catch (_: Exception) {
+                        "invalid_placeholder_token"
+                    }
+                    if (cont.isActive) {
+                        cont.resume(
+                            Result.failure(
+                                IllegalStateException(
+                                    "Firebase App Check token is invalid (${AppCheckStatus.summary} | placeholder=$decoded)"
+                                )
+                            )
+                        )
+                    }
+                } else {
+                    if (cont.isActive) cont.resume(Result.success(Unit))
+                }
+            }
+            .addOnFailureListener { ex ->
+                val causeMsg = ex.cause?.localizedMessage?.let { " -> $it" }.orEmpty()
+                if (cont.isActive) {
+                    cont.resume(
+                        Result.failure(
+                            IllegalStateException(
+                                "App Check failed (${AppCheckStatus.summary} | ${ex.javaClass.simpleName}: ${ex.localizedMessage}$causeMsg)",
+                                ex
+                            )
+                        )
+                    )
+                }
+            }
+    } catch (e: Exception) {
+        if (cont.isActive) {
+            cont.resume(
+                Result.failure(
+                    IllegalStateException(
+                        "App Check error (${AppCheckStatus.summary} | ${e.javaClass.simpleName}: ${e.localizedMessage})",
+                        e
+                    )
+                )
+            )
+        }
+    }
+}
+
 suspend fun diagnoseAppCheckFailure(): String = suspendCancellableCoroutine { cont ->
     try {
         FirebaseAppCheck.getInstance().getAppCheckToken(false)

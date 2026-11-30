@@ -164,9 +164,14 @@ class VaelorisAiRepository {
             receiptBitmap = receiptBitmap,
             fallbackImagePrompt = "Extract all explicit entities, numbers, dates, metrics, and line items from this receipt or document image without guessing missing fields."
         )
-        val response = extractionModel.generateContent(promptContent)
-        val rawJsonString = response.text
-            ?: throw IllegalStateException("Vaeloris Extraction returned an empty response.")
+        val buffer = StringBuilder()
+        extractionModel.generateContentStream(promptContent).collect { chunk ->
+            chunk.text?.let { buffer.append(it) }
+        }
+        val rawJsonString = buffer.toString().trim()
+        if (rawJsonString.isEmpty()) {
+            throw IllegalStateException("Vaeloris Extraction returned an empty response.")
+        }
         val json = JSONObject(rawJsonString)
         val report = parseExtractedReport(json)
         return report to json.toString(2)
