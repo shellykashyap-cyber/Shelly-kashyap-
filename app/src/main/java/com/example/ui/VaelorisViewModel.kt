@@ -15,6 +15,7 @@ import com.example.model.ExtractionViewMode
 import com.example.model.OutputState
 import com.example.model.ServiceMode
 import com.example.security.AppCheckStatus
+import com.example.security.diagnoseAppCheckFailure
 import com.example.util.FileUtils
 import com.example.util.ImageUtils
 import com.example.util.ReportExportHelper
@@ -29,6 +30,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 
 private const val TAG = "VaelorisViewModel"
@@ -274,7 +276,8 @@ class VaelorisViewModel(application: Application) : AndroidViewModel(application
                 Log.e(TAG, "Vaeloris AI execution failed", e)
                 val rawMessage = e.localizedMessage ?: "Vaeloris AI request failed."
                 val finalMessage = if (rawMessage.contains("App Check", ignoreCase = true)) {
-                    "$rawMessage (${AppCheckStatus.summary})"
+                    val detail = withTimeoutOrNull(4_000L) { diagnoseAppCheckFailure() } ?: "token_check_timeout"
+                    "$rawMessage (${AppCheckStatus.summary} | $detail)"
                 } else {
                     rawMessage
                 }

@@ -53,10 +53,17 @@ jobs:
 
       - name: Prepare release signing keystore
         run: |
-          keytool -genkeypair -v -keystore "${{ github.workspace }}/my-upload-key.jks" \
-            -storepass "vaeloris2026" -alias upload -keypass "vaeloris2026" \
-            -keyalg RSA -keysize 2048 -validity 10000 \
-            -dname "CN=Vaeloris,O=Vaeloris,C=IN"
+          if [ -s debug.keystore.base64 ]; then
+            base64 -d debug.keystore.base64 > debug.keystore
+            keytool -importkeystore -noprompt \
+              -srckeystore debug.keystore -srcstoretype PKCS12 -srcstorepass android -srcalias androiddebugkey -srckeypass android \
+              -destkeystore "${{ github.workspace }}/my-upload-key.jks" -deststoretype PKCS12 -deststorepass "vaeloris2026" -destalias upload -destkeypass "vaeloris2026"
+          else
+            keytool -genkeypair -v -keystore "${{ github.workspace }}/my-upload-key.jks" \
+              -storepass "vaeloris2026" -alias upload -keypass "vaeloris2026" \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Vaeloris,O=Vaeloris,C=IN"
+          fi
 
       - name: Accept Android SDK licenses
         run: |

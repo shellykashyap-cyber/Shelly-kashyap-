@@ -2,12 +2,16 @@ package com.example.security
 
 import android.content.Context
 import android.content.Intent
+import android.util.Base64
 import android.util.Log
 import com.example.BuildConfig
 import com.google.firebase.FirebaseApp
 import com.google.firebase.appcheck.FirebaseAppCheck
 import com.google.firebase.appcheck.debug.DebugAppCheckProviderFactory
 import com.google.firebase.appcheck.recaptcha.RecaptchaAppCheckProviderFactory
+import kotlinx.coroutines.suspendCancellableCoroutine
+import org.json.JSONObject
+import kotlin.coroutines.resume
 
 private const val TAG = "AppCheckInit"
 
@@ -80,5 +84,47 @@ fun configureAppCheck(context: Context, intent: Intent?) {
     } catch (e: Exception) {
         AppCheckStatus.summary = "Error: ${e.javaClass.simpleName}"
         Log.e(TAG, "Failed to initialize Firebase App Check", e)
+    }
+}
+
+suspend fun diagnoseAppCheckFailure(): String = suspendCancellableCoroutine { cont ->
+    try {
+        FirebaseAppCheck.getInstance().getAppCheckToken(false)
+            .addOnSuccessListener { result ->
+                val raw = result.token
+                val detail = try {
+                    val parts = raw.split(".")
+                    if (parts.size < 3) {
+                        val decoded = String(
+                            Base64.decode(raw, Base64.URL_SAFE or Base64.NO_WRAP),
+                            Charsets.UTF_8
+                        )
+                        "placeholder=$decoded"
+                    } else {
+                        val payloadJson = String(
+                            Base64.decode(parts[1], Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP),
+                            Charsets.UTF_8
+                        )
+                        val json = JSONObject(payloadJson)
+                        val exp = json.optLong("exp", 0L)
+                        val nowSec = System.currentTimeMillis() / 1000L
+                        val aud = json.opt("aud")?.toString().orEmpty()
+                        "jwt_ok(expDelta=${exp - nowSec}s, aud=$aud)"
+                    }
+                } catch (ex: Exception) {
+                    "token_inspect_err=${ex.javaClass.simpleName}"
+                }
+                if (cont.isActive) cont.resume(detail)
+            }
+            .addOnFailureListener { ex ->
+                val causeMsg = ex.cause?.localizedMessage?.let { " -> $it" }.orEmpty()
+                if (cont.isActive) {
+                    cont.resume("${ex.javaClass.simpleName}: ${ex.localizedMessage}$causeMsg")
+                }
+            }
+    } catch (e: Exception) {
+        if (cont.isActive) {
+            cont.resume("${e.javaClass.simpleName}: ${e.localizedMessage}")
+        }
     }
 }
