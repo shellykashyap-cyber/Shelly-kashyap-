@@ -8,7 +8,7 @@ on:
 
 jobs:
   build-apk:
-    name: Build Debug APK
+    name: Build Release APK
     runs-on: ubuntu-latest
 
     steps:
@@ -26,16 +26,28 @@ jobs:
         with:
           gradle-version: "9.3.1"
 
-      - name: Prepare debug keystore
+      - name: Restore Firebase google-services.json
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
-          if [ -s debug.keystore.base64 ]; then
-            base64 -d debug.keystore.base64 > debug.keystore
-          else
-            keytool -genkeypair -v -keystore debug.keystore \
-              -storepass android -alias androiddebugkey -keypass android \
-              -keyalg RSA -keysize 2048 -validity 10000 \
-              -dname "CN=Android Debug,O=Android,C=US"
+          if [ ! -f app/google-services.json ] && [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            if echo "$GOOGLE_SERVICES_JSON" | grep -q '"project_info"'; then
+              printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
+            else
+              printf '%s' "$GOOGLE_SERVICES_JSON" | base64 -d > app/google-services.json
+            fi
           fi
+          if [ ! -s app/google-services.json ]; then
+            echo "::error::Missing app/google-services.json! Add a GitHub repository secret named GOOGLE_SERVICES_JSON (with your google-services.json contents) so Firebase AI can initialize."
+            exit 1
+          fi
+
+      - name: Prepare release signing keystore
+        run: |
+          keytool -genkeypair -v -keystore "${{ github.workspace }}/my-upload-key.jks" \
+            -storepass "vaeloris2026" -alias upload -keypass "vaeloris2026" \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Vaeloris,O=Vaeloris,C=IN"
 
       - name: Accept Android SDK licenses
         run: |
@@ -43,12 +55,16 @@ jobs:
             yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
           fi
 
-      - name: Build Vaeloris Debug APK
-        run: gradle :app:assembleDebug --no-daemon
+      - name: Build Vaeloris Release APK
+        env:
+          KEYSTORE_PATH: ${{ github.workspace }}/my-upload-key.jks
+          STORE_PASSWORD: vaeloris2026
+          KEY_PASSWORD: vaeloris2026
+        run: gradle :app:assembleRelease --no-daemon
 
       - name: Upload Vaeloris APK
         uses: actions/upload-artifact@v4
         with:
           name: Vaeloris-Android-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
